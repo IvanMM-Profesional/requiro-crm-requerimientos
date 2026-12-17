@@ -1,7 +1,7 @@
 # Requiro · CRM de requerimientos
 
-> *Requirements CRM that turns emails, spreadsheets and meeting notes into proposed requirements using explainable rules; a person reviews and accepts each one.*
-> *Runs 100% in the browser: a single HTML file, no server, no accounts, no external libraries and no network access.*
+> *CRM de requerimientos que convierte correos, hojas de cálculo y actas de reunión en propuestas de requerimientos con reglas explicables; una persona revisa y acepta cada una.*
+> *Funciona 100 % en el navegador: un único archivo HTML, sin servidor, sin cuentas, sin librerías externas y sin acceso a la red.*
 
 ---
 
@@ -143,7 +143,7 @@ Prueba con Playwright: al arrastrar los 5 archivos de ejemplo a la bandeja de en
 
 ## Tecnología
 
-- HTML, CSS y JavaScript sin librerías ni frameworks, en un único archivo.
+- HTML, CSS y JavaScript sin librerías ni marcos de trabajo, en un único archivo.
 - APIs nativas del navegador: `DecompressionStream` (para leer ZIP, xlsx y docx), `DOMParser`, `TextDecoder`, `localStorage` y arrastrar y soltar.
 - Publicación en GitHub Pages. Pruebas con Playwright.
 
