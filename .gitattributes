@@ -1,0 +1,7 @@
+# Ejemplos: conservar los bytes exactos
+*.eml binary
+*.msg binary
+*.docx binary
+*.xlsx binary
+*.zip binary
+*.mp4 binary

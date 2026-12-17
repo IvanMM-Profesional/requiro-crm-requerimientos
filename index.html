@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'">
+<title>Requiro CRM · Gestión de requerimientos</title>
+<style>
+:root{
+  --bg:#f4f6fb; --panel:#ffffff; --ink:#172033; --muted:#64708a; --line:#e3e8f2;
+  --brand:#4f46e5; --brand2:#7c3aed; --brand-soft:#eef0ff;
+  --ok:#0f9d6b; --ok-soft:#e5f6ef; --warn:#d97706; --warn-soft:#fdf3e2;
+  --bad:#dc2626; --bad-soft:#fdecec; --info:#0284c7; --info-soft:#e4f3fb;
+  --side:#111827; --side-ink:#cbd2e1;
+  --r:12px; --sh:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;display:flex}
+button,input,select,textarea{font:inherit;color:inherit}
+/* Sidebar */
+.side{width:256px;background:var(--side);color:var(--side-ink);display:flex;flex-direction:column;padding:20px 14px;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 8px 22px;color:#fff;font-weight:700;font-size:18px;letter-spacing:-.2px}
+.logo-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-size:17px;color:#fff}
+.logo small{display:block;font-weight:500;font-size:11px;color:#8b93a7;letter-spacing:.2px}
+.nav button{white-space:nowrap;display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;background:none;border-radius:9px;color:var(--side-ink);cursor:pointer;text-align:left;font-weight:500;margin-bottom:2px}
+.nav button:hover{background:#1f2937}
+.nav button.on{background:#262f45;color:#fff}
+.nav .ic{width:18px;text-align:center;opacity:.9}
+.nav .count{margin-left:auto;background:#374151;border-radius:20px;padding:1px 8px;font-size:11px}
+.side-foot{margin-top:auto;background:#0b1220;border:1px solid #1f2a3d;border-radius:12px;padding:14px;font-size:12px;line-height:1.5}
+.side-foot b{color:#fff;display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2)}
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;height:100vh}
+.top{height:66px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 28px;flex-shrink:0}
+.top h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-.2px}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;width:300px;color:var(--muted)}
+.search input{border:0;background:none;outline:none;width:100%}
+.local-badge{display:flex;align-items:center;gap:8px;background:var(--ok-soft);color:var(--ok);border-radius:30px;padding:7px 14px;font-weight:600;font-size:12.5px;white-space:nowrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 15px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:#f8f9fc}
+.btn.pri{background:linear-gradient(135deg,var(--brand),var(--brand2));border:0;color:#fff;box-shadow:0 4px 14px rgba(79,70,229,.3)}
+.btn.pri:hover{filter:brightness(1.05)}
+.btn.danger{color:var(--bad)}
+.content{flex:1;overflow:auto;padding:26px 28px}
+.view{display:none}.view.on{display:block}
+/* Cards */
+.grid{display:grid;gap:18px}
+.kpis{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px}
+.kpi .lbl{color:var(--muted);font-size:12.5px;font-weight:500;display:flex;align-items:center;gap:8px}
+.kpi .val{font-size:30px;font-weight:700;margin:8px 0 4px;letter-spacing:-.5px}
+.kpi .sub{font-size:12px;color:var(--muted)}
+.kpi .ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:15px}
+.card h3{margin:0 0 14px;font-size:15px;font-weight:650}
+.card h3 span{font-weight:500;color:var(--muted);font-size:12.5px;margin-left:6px}
+.two{grid-template-columns:1.45fr 1fr;margin-top:18px}
+.bar-row{display:grid;grid-template-columns:120px 1fr 34px;align-items:center;gap:12px;margin:11px 0;font-size:13px}
+.bar{height:12px;background:#f0f2f8;border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:8px}
+.list-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.list-item:last-child{border:0}
+.avatar{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff;flex-shrink:0}
+.li-main{flex:1;min-width:0}
+.li-main b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-main small{color:var(--muted)}
+/* Pills */
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-Alta{background:var(--bad-soft);color:var(--bad)}.p-Media{background:var(--warn-soft);color:var(--warn)}.p-Baja{background:var(--info-soft);color:var(--info)}
+.s-Recibido{background:#eef1f6;color:#475069}.s-Analisis{background:var(--info-soft);color:var(--info)}.s-Estimado{background:var(--warn-soft);color:var(--warn)}.s-Aprobado{background:var(--brand-soft);color:var(--brand)}.s-Entregado{background:var(--ok-soft);color:var(--ok)}
+/* Table */
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.toolbar select{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px}
+.toolbar .sp{flex:1}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;padding:12px 14px;border-bottom:1px solid var(--line);background:#fafbfe}
+td{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}tbody tr:hover{background:#fafbff}
+.id{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--brand);font-weight:600;font-size:12.5px}
+.tbl-card{padding:0;overflow:hidden}
+.prog{width:90px;height:7px;background:#eef0f6;border-radius:6px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:8px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+/* Kanban */
+.board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:16px;align-items:start}
+.col{background:#eceff6;border-radius:14px;padding:12px;min-height:420px}
+.col.drag{outline:2px dashed var(--brand);background:var(--brand-soft)}
+.col-h{display:flex;align-items:center;gap:8px;font-weight:650;padding:4px 6px 12px}
+.col-h .n{margin-left:auto;background:#fff;border-radius:20px;padding:1px 9px;font-size:12px;color:var(--muted)}
+.kcard{background:#fff;border-radius:11px;padding:13px;margin-bottom:10px;box-shadow:var(--sh);border:1px solid var(--line);cursor:grab}
+.kcard:active{cursor:grabbing}
+.kcard .t{font-weight:600;margin:6px 0 10px;line-height:1.35}
+.kcard .m{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.kcard .m .sp{flex:1}
+/* Clients */
+.clients{grid-template-columns:repeat(3,1fr)}
+.client .head{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.client .head b{font-size:15px}
+.client .stats{display:flex;gap:10px;margin-top:12px}
+.client .stats div{flex:1;background:var(--bg);border-radius:9px;padding:9px 10px;font-size:12px;color:var(--muted)}
+.client .stats strong{display:block;font-size:17px;color:var(--ink)}
+.client p{margin:4px 0;color:var(--muted);font-size:13px}
+/* Modal / drawer */
+.overlay{position:fixed;inset:0;background:rgba(17,24,39,.45);display:none;z-index:10}
+.overlay.on{display:block}
+.modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:760px;max-height:90vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.25);display:none;z-index:11}
+.modal.on{display:block}
+.modal-h{padding:20px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.modal-h h2{margin:0;font-size:18px}
+.steps{display:flex;gap:8px;margin-left:auto}
+.steps span{font-size:12px;font-weight:600;color:var(--muted);background:var(--bg);border-radius:20px;padding:4px 10px}
+.steps span.on{background:var(--brand-soft);color:var(--brand)}
+.modal-b{padding:22px 26px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.f{display:flex;flex-direction:column;gap:6px}
+.f.full{grid-column:1/-1}
+.f label{font-size:12.5px;font-weight:600;color:#3b4560}
+.f input,.f select,.f textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none;background:#fff}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(79,70,229,.15)}
+.f textarea{min-height:78px;resize:vertical}
+.hint{font-size:11.5px;color:var(--muted)}
+.modal-f{padding:16px 26px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;background:#fafbfe;border-radius:0 0 16px 16px}
+.modal-f .sp{flex:1}
+.drawer{position:fixed;top:0;right:0;height:100%;width:520px;background:#fff;box-shadow:-20px 0 60px rgba(0,0,0,.18);z-index:11;transform:translateX(105%);transition:transform .25s;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer-h{padding:22px 26px;border-bottom:1px solid var(--line)}
+.drawer-h h2{margin:8px 0 10px;font-size:19px;line-height:1.3}
+.drawer-b{padding:20px 26px;overflow:auto;flex:1}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:10px 14px;font-size:13.5px;margin-bottom:18px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:500}
+.sec{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700;margin:18px 0 8px}
+.crit{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line)}
+.crit input{margin-top:3px;accent-color:var(--brand)}
+.timeline{border-left:2px solid var(--line);margin-left:6px;padding-left:16px}
+.timeline div{position:relative;margin-bottom:12px;font-size:13px}
+.timeline div:before{content:"";position:absolute;left:-22px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--brand)}
+.timeline small{color:var(--muted);display:block}
+/* Data view */
+.data-grid{grid-template-columns:1fr 1fr}
+.data-card p{color:var(--muted);line-height:1.55;margin:0 0 14px}
+.check{display:flex;gap:10px;align-items:center;padding:9px 0;font-weight:500}
+.check i{width:22px;height:22px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:#111827;color:#fff;padding:12px 20px;border-radius:12px;font-weight:600;transition:transform .25s;z-index:20}
+.toast.on{transform:translateX(-50%)}
+.empty{color:var(--muted);text-align:center;padding:30px}
+/* Bandeja de entrada */
+.drop{border:2px dashed #c7cdf9;background:linear-gradient(180deg,#fbfbff,#f3f4ff);border-radius:16px;padding:30px;text-align:center;transition:.15s;cursor:pointer}
+.drop.over{border-color:var(--brand);background:var(--brand-soft);transform:scale(1.005)}
+.drop h3{margin:8px 0 6px;font-size:18px}
+.drop p{margin:0;color:var(--muted)}
+.drop .icons{font-size:34px;letter-spacing:10px}
+.fmts{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.fmts span{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;color:#3b4560}
+.paste{display:flex;gap:10px;margin-top:14px}
+.paste textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;height:46px;resize:vertical;outline:none}
+.inbox-h{display:flex;align-items:center;gap:12px;margin:22px 0 12px}
+.inbox-h h3{margin:0;font-size:16px}
+.inbox-h .sp{flex:1}
+.log{font-size:12.5px;color:var(--muted);margin-top:10px;text-align:left}
+.draft{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);margin-bottom:14px;display:grid;grid-template-columns:330px 1fr;overflow:hidden}
+.draft.dup{border-color:#f5c26b}
+.src{background:#f8f9fc;border-right:1px solid var(--line);padding:16px 18px;font-size:12.5px;min-width:0}
+.src .fic{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.src .fic b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src .ftype{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:11px;color:#fff;flex-shrink:0}
+.src pre{white-space:pre-wrap;font-family:inherit;margin:0;color:#4b5570;max-height:170px;overflow:hidden;line-height:1.45;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
+.src mark{background:#fff3c4;border-radius:3px;padding:0 2px}
+.ext{padding:14px 18px}
+.ext .row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-top:10px}
+.ext label{font-size:11.5px;font-weight:600;color:#4b5570;display:flex;gap:6px;align-items:center;margin-bottom:4px}
+.ext input,.ext select,.ext textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;outline:none;background:#fff;font-size:13px}
+.ext textarea{min-height:58px;resize:vertical}
+.ext .ttl{font-size:15px;font-weight:650}
+.tag{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.rev{background:var(--warn-soft);color:var(--warn)}
+.ext .acts{display:flex;gap:8px;align-items:center;margin-top:12px}
+.ext .acts .sp{flex:1}
+.note{font-size:12px;border-radius:8px;padding:7px 10px;background:var(--warn-soft);color:#8a5200;margin-top:10px}
+.origin{background:#f8f9fc;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.5;color:#4b5570;white-space:pre-wrap;max-height:180px;overflow:auto}
+.btn.sm{padding:6px 11px;font-size:12.5px}
+</style>
+</head>
+<body>
+<aside class="side">
+  <div class="logo"><div class="logo-mark">R</div><div>Requiro<small>CRM de requerimientos</small></div></div>
+  <nav class="nav" id="nav">
+    <button data-v="panel" class="on"><span class="ic">◧</span>Panel</button>
+    <button data-v="inbox"><span class="ic">⇩</span>Bandeja de entrada<span class="count" id="cInbox" style="background:#4f46e5;color:#fff">0</span></button>
+    <button data-v="reqs"><span class="ic">☰</span>Requerimientos<span class="count" id="cReqs">0</span></button>
+    <button data-v="pipe"><span class="ic">▥</span>Pipeline</button>
+    <button data-v="clients"><span class="ic">◎</span>Clientes<span class="count" id="cCli">0</span></button>
+    <button data-v="data"><span class="ic">⛁</span>Datos y privacidad</button>
+  </nav>
+  <div class="side-foot"><b><span class="dot"></span>Modo 100% local</b>Los correos y ficheros se leen en este navegador. Sin servidor, sin cuentas y sin conexión.</div>
+</aside>
+
+<div class="main">
+  <header class="top">
+    <h1 id="title">Panel</h1>
+    <div class="search">⌕ <input id="q" placeholder="Buscar requerimiento, cliente…"></div>
+    <div class="local-badge">🔒 Datos solo en tu equipo</div>
+    <button class="btn" id="impBtn">⇩ Importar correos y ficheros</button>
+    <button class="btn pri" id="newBtn">＋ Nuevo</button>
+  </header>
+
+  <div class="content">
+    <!-- PANEL -->
+    <section class="view on" id="v-panel">
+      <div class="grid kpis" id="kpis"></div>
+      <div class="grid two">
+        <div class="card"><h3>Requerimientos por estado <span>flujo actual</span></h3><div id="byState"></div></div>
+        <div class="card"><h3>Prioridad alta pendiente <span>requiere atención</span></h3><div id="urgent"></div></div>
+      </div>
+      <div class="grid two">
+        <div class="card"><h3>Entrada de requerimientos <span>últimas 8 semanas</span></h3><div id="trend"></div></div>
+        <div class="card"><h3>Carga por cliente</h3><div id="byClient"></div></div>
+      </div>
+    </section>
+
+    <!-- INBOX -->
+    <section class="view" id="v-inbox">
+      <div class="drop" id="drop">
+        <div class="icons">✉️📊📄</div>
+        <h3>Arrastra aquí correos, Excels o documentos</h3>
+        <p>Requiro los lee en tu navegador y propone los requerimientos automáticamente. Nada se sube a ningún sitio.</p>
+        <div class="fmts"><span>Outlook .msg</span><span>Correo .eml</span><span>Excel .xlsx</span><span>.csv</span><span>Word .docx</span><span>.txt</span></div>
+        <input type="file" id="files" multiple hidden accept=".msg,.eml,.xlsx,.csv,.docx,.txt">
+      </div>
+      <div class="paste"><textarea id="pasteTxt" placeholder="…o pega aquí el texto de un correo, un chat o unas notas de reunión"></textarea><button class="btn" id="pasteBtn">Analizar texto</button></div>
+      <div class="log" id="log"></div>
+      <div class="inbox-h"><h3 id="inboxTitle">Propuestas pendientes de revisar</h3><span class="sp"></span><button class="btn" id="discardAll">Descartar todo</button><button class="btn pri" id="acceptAll">✓ Aceptar todas</button></div>
+      <div id="drafts"></div>
+    </section>
+
+    <!-- REQS -->
+    <section class="view" id="v-reqs">
+      <div class="toolbar">
+        <select id="fState"><option value="">Todos los estados</option></select>
+        <select id="fPrio"><option value="">Todas las prioridades</option><option>Alta</option><option>Media</option><option>Baja</option></select>
+        <select id="fCli"><option value="">Todos los clientes</option></select>
+        <div class="sp"></div>
+        <button class="btn" id="csvBtn">⇩ Exportar CSV</button>
+      </div>
+      <div class="card tbl-card"><table><thead><tr><th>ID</th><th>Requerimiento</th><th>Cliente</th><th>Tipo</th><th>Prioridad</th><th>Estado</th><th>Criterios</th><th>Fecha objetivo</th></tr></thead><tbody id="tbody"></tbody></table></div>
+    </section>
+
+    <!-- PIPELINE -->
+    <section class="view" id="v-pipe"><div class="board" id="board"></div></section>
+
+    <!-- CLIENTS -->
+    <section class="view" id="v-clients"><div class="grid clients" id="clientGrid"></div></section>
+
+    <!-- DATA -->
+    <section class="view" id="v-data">
+      <div class="grid data-grid">
+        <div class="card data-card">
+          <h3>Privacidad por diseño</h3>
+          <p>Requiro es un único archivo HTML. No tiene servidor ni base de datos externa: la información se guarda en el almacenamiento local de tu navegador y no viaja por la red.</p>
+          <div class="check"><i>✓</i>Correos, Excels y documentos se leen dentro del navegador: no se suben a ningún sitio</div>
+          <div class="check"><i>✓</i>Sin llamadas a internet (bloqueadas por política de seguridad)</div>
+          <div class="check"><i>✓</i>Sin cuentas, sin cookies de terceros, sin analítica</div>
+          <div class="check"><i>✓</i>Funciona sin conexión, abriendo el archivo con doble clic</div>
+          <div class="check"><i>✓</i>Tú decides cuándo exportar y a quién enviar los datos</div>
+        </div>
+        <div class="card data-card">
+          <h3>Copias de seguridad</h3>
+          <p>Exporta todo a un archivo para guardarlo o pasarlo a otro equipo. Importa un archivo previo para restaurar.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn pri" id="expJson">⇩ Exportar copia (.json)</button>
+            <button class="btn" id="expCsv2">⇩ Exportar a Excel (.csv)</button>
+            <label class="btn">⇧ Importar copia<input type="file" id="imp" accept=".json" hidden></label>
+          </div>
+          <div class="sec">Almacenamiento</div>
+          <div class="kv" id="storeInfo"></div>
+          <button class="btn danger" id="reset">Restablecer datos de ejemplo</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Nuevo requerimiento -->
+<div class="overlay" id="ov"></div>
+<div class="modal" id="modal">
+  <div class="modal-h"><h2>Nuevo requerimiento</h2><div class="steps"><span class="on">1 · Contexto</span><span class="on">2 · Necesidad</span><span class="on">3 · Aceptación</span></div></div>
+  <form id="form">
+    <div class="modal-b">
+      <div class="f"><label>Cliente / área solicitante</label><select name="client" id="selCli"></select></div>
+      <div class="f"><label>Persona de contacto</label><input name="contact" placeholder="Nombre y cargo" required></div>
+      <div class="f full"><label>Título del requerimiento</label><input name="title" placeholder="Qué se necesita, en una frase" required></div>
+      <div class="f"><label>Tipo</label><select name="type"><option>Nueva funcionalidad</option><option>Mejora</option><option>Informe / dashboard</option><option>Integración</option><option>Incidencia</option></select></div>
+      <div class="f"><label>Prioridad</label><select name="prio"><option>Alta</option><option selected>Media</option><option>Baja</option></select></div>
+      <div class="f full"><label>Necesidad de negocio</label><textarea name="need" placeholder="Qué problema resuelve y para quién" required></textarea></div>
+      <div class="f full"><label>Criterios de aceptación</label><textarea name="crit" placeholder="Uno por línea: cómo sabremos que está terminado"></textarea><span class="hint">Cada línea se convierte en un check verificable.</span></div>
+      <div class="f"><label>Fecha objetivo</label><input type="date" name="due" required></div>
+      <div class="f"><label>Impacto estimado</label><select name="impact"><option>Alto</option><option selected>Medio</option><option>Bajo</option></select></div>
+    </div>
+    <div class="modal-f"><span class="hint">🔒 Se guarda solo en este equipo</span><div class="sp"></div><button type="button" class="btn" id="cancel">Cancelar</button><button class="btn pri">Guardar requerimiento</button></div>
+  </form>
+</div>
+
+<!-- Detalle -->
+<aside class="drawer" id="drawer"></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const STATES=["Recibido","En análisis","Estimado","Aprobado","Entregado"];
+const STATE_COL={"Recibido":"#94a3b8","En análisis":"#0284c7","Estimado":"#d97706","Aprobado":"#4f46e5","Entregado":"#0f9d6b"};
+const KEY="requiro.crm.v2";
+const COLORS=["#4f46e5","#0f9d6b","#d97706","#db2777","#0284c7","#7c3aed"];
+
+function seed(){
+  const clients=[
+    {id:"C1",name:"Logística Nórdica S.L.",sector:"Transporte",domains:["logisticanordica.es"],contact:"Marta Ruiz · Dir. Operaciones"},
+    {id:"C2",name:"Clínica Dental Sonrisa",sector:"Salud privada",domains:["clinicasonrisa.es"],contact:"Dr. Pablo Gil · Gerente"},
+    {id:"C3",name:"Grupo Hotelero Mar Azul",sector:"Turismo",domains:["marazulhoteles.com"],contact:"Laura Medina · Revenue Manager"},
+    {id:"C4",name:"TecnoRetail Online",sector:"E-commerce",domains:["tecnoretail.example"],contact:"Javier Soto · Product Owner"},
+    {id:"C5",name:"Asesoría Fiscal Prisma",sector:"Servicios profesionales",domains:["prismaasesores.es"],contact:"Elena Vidal · Socia"},
+    {id:"C6",name:"Área interna · Operaciones",sector:"Interno",domains:["miempresa.example"],contact:"Sergio Navarro · Responsable"}
+  ];
+  const R=(id,c,t,type,prio,state,need,crit,done,due,contact,created)=>({id,client:c,title:t,type,prio,state,need,crit,done,due,contact,created,impact:prio==="Alta"?"Alto":"Medio",history:[{d:created,t:"Requerimiento registrado"}]});
+  const reqs=[
+    R("REQ-031","C1","Portal de seguimiento de envíos para clientes","Nueva funcionalidad","Alta","En análisis","Los clientes llaman a diario para saber dónde está su envío. Se quiere un portal con estado en tiempo real.",["Búsqueda por nº de envío","Estado e hitos visibles","Notificación por email al entregar"],[true,false,false],"2027-01-30","Marta Ruiz","2026-11-28"),
+    R("REQ-030","C3","Dashboard de ocupación y precio medio por hotel","Informe / dashboard","Alta","Estimado","Dirección necesita ver ocupación, ADR y RevPAR por hotel sin preparar Excel a mano cada lunes.",["KPIs por hotel y semana","Comparativa con año anterior","Exportable a PDF"],[true,true,false],"2027-01-15","Laura Medina","2026-11-24"),
+    R("REQ-029","C2","Recordatorio automático de citas por SMS","Integración","Media","Aprobado","Reducir las citas perdidas (un 12% actualmente) con recordatorios 24 h antes.",["Envío 24 h antes","Confirmación o cancelación del paciente","Registro de respuestas"],[true,true,true],"2027-01-20","Dr. Pablo Gil","2026-11-20"),
+    R("REQ-028","C4","Filtro por talla y color en el catálogo","Mejora","Media","Entregado","Los usuarios abandonan la búsqueda porque no pueden filtrar por talla.",["Filtros combinables","Recuento de resultados","Tiempo de respuesta < 1 s"],[true,true,true],"2026-12-05","Javier Soto","2026-11-10"),
+    R("REQ-027","C5","Checklist de documentación para la renta","Nueva funcionalidad","Baja","Recibido","Cada cliente recibe por email una lista distinta; se quiere una plantilla única y personalizable.",["Plantilla por tipo de cliente","Marcar documentos recibidos"],[false,false],"2027-03-01","Elena Vidal","2026-12-09"),
+    R("REQ-026","C6","Automatizar el informe semanal de incidencias","Informe / dashboard","Alta","Aprobado","El equipo dedica 3 horas semanales a consolidar incidencias de varias hojas de cálculo.",["Consolidación automática","Gráfico por severidad","Envío listo para revisar"],[true,true,false],"2026-12-22","Sergio Navarro","2026-11-18"),
+    R("REQ-025","C1","Optimización de rutas de reparto","Nueva funcionalidad","Media","Recibido","Las rutas se planifican a mano; se busca reducir kilómetros y horas extra.",["Propuesta de ruta diaria","Ajuste manual por el jefe de tráfico"],[false,false],"2027-02-28","Marta Ruiz","2026-12-11"),
+    R("REQ-024","C3","Integrar reservas directas con el PMS","Integración","Alta","En análisis","Las reservas de la web se pasan a mano al sistema del hotel, con errores de duplicidad.",["Sincronización cada 5 min","Sin duplicados","Log de errores"],[true,false,false],"2027-01-31","Laura Medina","2026-12-02"),
+    R("REQ-023","C4","Programa de puntos para clientes recurrentes","Nueva funcionalidad","Baja","Estimado","Aumentar la recompra con un sistema de puntos canjeables.",["Acumulación por compra","Canje en el checkout"],[false,false],"2027-04-15","Javier Soto","2026-11-30"),
+    R("REQ-022","C6","Formulario único de alta de proveedores","Mejora","Media","Entregado","Cada departamento usa un formulario distinto; se unifica para evitar datos incompletos.",["Campos obligatorios validados","Aprobación del responsable"],[true,true],"2026-11-29","Sergio Navarro","2026-11-03"),
+    R("REQ-021","C2","Encuesta de satisfacción tras la visita","Mejora","Baja","Entregado","Medir la satisfacción del paciente de forma sencilla.",["Envío automático","Resumen mensual"],[true,true],"2026-11-25","Dr. Pablo Gil","2026-10-28"),
+    R("REQ-020","C5","Avisos de vencimientos fiscales por cliente","Nueva funcionalidad","Alta","Recibido","Evitar sanciones por presentaciones fuera de plazo.",["Calendario por cliente","Aviso 7 días antes","Vista semanal del despacho"],[false,false,false],"2027-01-10","Elena Vidal","2026-12-12"),
+    R("REQ-019","C3","Encuesta post-estancia multidioma","Mejora","Media","Aprobado","Recoger valoraciones en el idioma del huésped.",["ES/EN/FR/DE","Alertas de valoración baja"],[true,false],"2027-01-25","Laura Medina","2026-11-15"),
+    R("REQ-018","C4","Informe de devoluciones por motivo","Informe / dashboard","Media","En análisis","Entender por qué se devuelven los productos para actuar sobre el catálogo.",["Motivos agrupados","Tendencia mensual"],[false,false],"2027-01-18","Javier Soto","2026-12-06")
+  ];
+  return {clients,reqs,drafts:[]};
+}
+let db;
+function load(){try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){db=null} if(!db||!db.reqs){db=seed();save()} if(!db.drafts)db.drafts=[]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cli=id=>db.clients.find(c=>c.id===id)||{name:"—"};
+const cliColor=id=>COLORS[db.clients.findIndex(c=>c.id===id)%COLORS.length];
+const initials=n=>n.split(/\s+/).filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+const fdate=d=>{if(!d)return"—";const[y,m,dd]=d.split("-");return `${dd}/${m}/${y}`};
+const pct=r=>r.crit.length?Math.round(100*r.done.filter(Boolean).length/r.crit.length):0;
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2200)}
+
+let view="panel";
+const TITLES={inbox:"Bandeja de entrada",panel:"Panel",reqs:"Requerimientos",pipe:"Pipeline de requerimientos",clients:"Clientes",data:"Datos y privacidad"};
+function go(v){view=v;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$("#title").textContent=TITLES[v];render()}
+$("#nav").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.v)};
+
+function filtered(){const q=$("#q").value.toLowerCase().trim();return db.reqs.filter(r=>(!q||(r.title+" "+r.id+" "+cli(r.client).name).toLowerCase().includes(q))&&(!$("#fState").value||r.state===$("#fState").value)&&(!$("#fPrio").value||r.prio===$("#fPrio").value)&&(!$("#fCli").value||r.client===$("#fCli").value))}
+
+function renderPanel(){
+  const open=db.reqs.filter(r=>r.state!=="Entregado");
+  const hi=open.filter(r=>r.prio==="Alta");
+  const deliv=db.reqs.filter(r=>r.state==="Entregado").length;
+  const avg=Math.round(db.reqs.reduce((a,r)=>a+pct(r),0)/db.reqs.length);
+  const K=[["Requerimientos abiertos",open.length,"de "+db.reqs.length+" registrados","▤","var(--brand-soft)","var(--brand)"],["Prioridad alta",hi.length,"pendientes de entregar","⚑","var(--bad-soft)","var(--bad)"],["Entregados",deliv,"criterios validados","✓","var(--ok-soft)","var(--ok)"],["Criterios cumplidos",avg+"%","media de todos los requerimientos","◔","var(--warn-soft)","var(--warn)"]];
+  $("#kpis").innerHTML=K.map(k=>`<div class="card kpi"><div class="lbl"><span class="ico" style="background:${k[4]};color:${k[5]}">${k[3]}</span>${k[0]}</div><div class="val">${k[1]}</div><div class="sub">${k[2]}</div></div>`).join("");
+  const max=Math.max(...STATES.map(s=>db.reqs.filter(r=>r.state===s).length));
+  $("#byState").innerHTML=STATES.map(s=>{const n=db.reqs.filter(r=>r.state===s).length;return `<div class="bar-row"><span>${s}</span><div class="bar"><i style="width:${100*n/max}%;background:${STATE_COL[s]}"></i></div><b>${n}</b></div>`}).join("");
+  $("#urgent").innerHTML=hi.slice(0,4).map(r=>`<div class="list-item" data-id="${r.id}" style="cursor:pointer"><div class="avatar" style="background:${cliColor(r.client)}">${initials(cli(r.client).name)}</div><div class="li-main"><b>${esc(r.title)}</b><small>${r.id} · ${esc(cli(r.client).name)}</small></div><span class="pill s-${sc(r.state)}">${r.state}</span></div>`).join("")||'<div class="empty">Nada urgente 🎉</div>';
+  // trend
+  const weeks=[3,5,4,6,5,7,6,8];const W=560,H=150,mx=9;
+  const pts=weeks.map((v,i)=>[20+i*(W-40)/7,H-20-(v/mx)*(H-40)]);
+  const path=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  $("#trend").innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="160"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f46e5" stop-opacity=".28"/><stop offset="1" stop-color="#4f46e5" stop-opacity="0"/></linearGradient></defs>${[0,1,2,3].map(i=>`<line x1="20" x2="${W-20}" y1="${20+i*(H-40)/3}" y2="${20+i*(H-40)/3}" stroke="#eef0f6"/>`).join("")}<path d="${path} L ${pts[7][0]} ${H-20} L 20 ${H-20} Z" fill="url(#g)"/><path d="${path}" fill="none" stroke="#4f46e5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" stroke="#4f46e5" stroke-width="2.5"/>`).join("")}${pts.map((p,i)=>`<text x="${p[0]}" y="${H-2}" font-size="11" fill="#64708a" text-anchor="middle">S${45+i}</text>`).join("")}</svg>`;
+  const cm=Math.max(...db.clients.map(c=>db.reqs.filter(r=>r.client===c.id&&r.state!=="Entregado").length),1);
+  $("#byClient").innerHTML=db.clients.map(c=>{const n=db.reqs.filter(r=>r.client===c.id&&r.state!=="Entregado").length;return `<div class="bar-row" style="grid-template-columns:170px 1fr 24px"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</span><div class="bar"><i style="width:${100*n/cm}%;background:${cliColor(c.id)}"></i></div><b>${n}</b></div>`}).join("");
+}
+function renderReqs(){
+  $("#tbody").innerHTML=filtered().map(r=>`<tr data-id="${r.id}"><td class="id">${r.id}</td><td><b style="font-weight:600">${esc(r.title)}</b></td><td>${esc(cli(r.client).name)}</td><td>${r.type}</td><td><span class="pill p-${r.prio}">● ${r.prio}</span></td><td><span class="pill s-${sc(r.state)}">${r.state}</span></td><td><span class="prog"><i style="width:${pct(r)}%"></i></span>${r.done.filter(Boolean).length}/${r.crit.length}</td><td>${fdate(r.due)}</td></tr>`).join("")||'<tr><td colspan="8" class="empty">Sin resultados</td></tr>';
+}
+function renderPipe(){
+  $("#board").innerHTML=STATES.map(s=>{const items=filtered().filter(r=>r.state===s);return `<div class="col" data-s="${s}"><div class="col-h"><span class="dot" style="background:${STATE_COL[s]};box-shadow:none"></span>${s}<span class="n">${items.length}</span></div>${items.map(r=>`<div class="kcard" draggable="true" data-id="${r.id}"><div class="m"><span class="id">${r.id}</span><span class="sp"></span><span class="pill p-${r.prio}">${r.prio}</span></div><div class="t">${esc(r.title)}</div><div class="m"><div class="avatar" style="width:24px;height:24px;font-size:10px;border-radius:7px;background:${cliColor(r.client)}">${initials(cli(r.client).name)}</div>${esc(cli(r.client).name)}<span class="sp"></span>📅 ${fdate(r.due).slice(0,5)}</div></div>`).join("")}</div>`}).join("");
+}
+function renderClients(){
+  $("#clientGrid").innerHTML=db.clients.map(c=>{const rs=db.reqs.filter(r=>r.client===c.id);const open=rs.filter(r=>r.state!=="Entregado").length;return `<div class="card client"><div class="head"><div class="avatar" style="background:${cliColor(c.id)};width:42px;height:42px">${initials(c.name)}</div><div><b>${esc(c.name)}</b><p>${esc(c.sector)}</p></div></div><p>👤 ${esc(c.contact)}</p><div class="stats"><div><strong>${rs.length}</strong>Totales</div><div><strong>${open}</strong>Abiertos</div><div><strong>${rs.filter(r=>r.prio==="Alta").length}</strong>Prioridad alta</div></div></div>`}).join("");
+}
+function renderData(){
+  const bytes=new Blob([JSON.stringify(db)]).size;
+  $("#storeInfo").innerHTML=`<dt>Ubicación</dt><dd>Almacenamiento local del navegador</dd><dt>Requerimientos</dt><dd>${db.reqs.length}</dd><dt>Clientes</dt><dd>${db.clients.length}</dd><dt>Tamaño</dt><dd>${(bytes/1024).toFixed(1)} KB</dd><dt>Enviado a internet</dt><dd style="color:var(--ok);font-weight:700">0 bytes</dd>`;
+}
+function render(){
+  $("#cReqs").textContent=db.reqs.length;$("#cCli").textContent=db.clients.length;
+  $("#cInbox").textContent=db.drafts.length;$("#cInbox").style.display=db.drafts.length?"":"none";
+  ({inbox:renderInbox,panel:renderPanel,reqs:renderReqs,pipe:renderPipe,clients:renderClients,data:renderData})[view]();
+}
+// filters
+$("#fState").innerHTML+=STATES.map(s=>`<option>${s}</option>`).join("");
+function fillCli(){const o=db.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");$("#fCli").innerHTML='<option value="">Todos los clientes</option>'+o;$("#selCli").innerHTML=o}
+["#fState","#fPrio","#fCli"].forEach(s=>$(s).onchange=render);
+$("#q").oninput=()=>{if(view==="inbox"||view==="panel"||view==="clients"||view==="data")go("reqs");else render()};
+// open detail
+document.addEventListener("click",e=>{const t=e.target.closest("[data-id]");if(t&&!e.target.closest(".drawer"))openDetail(t.dataset.id)});
+function openDetail(id){
+  const r=db.reqs.find(x=>x.id===id);if(!r)return;
+  $("#drawer").innerHTML=`<div class="drawer-h"><div style="display:flex;gap:8px;align-items:center"><span class="id">${r.id}</span><span class="pill p-${r.prio}">● ${r.prio}</span><span class="pill s-${sc(r.state)}">${r.state}</span><span style="flex:1"></span><button class="btn" id="closeD">✕</button></div><h2>${esc(r.title)}</h2><select id="stSel" class="btn">${STATES.map(s=>`<option ${s===r.state?"selected":""}>${s}</option>`).join("")}</select></div>
+  <div class="drawer-b"><dl class="kv"><dt>Cliente</dt><dd>${esc(cli(r.client).name)}</dd><dt>Contacto</dt><dd>${esc(r.contact)}</dd><dt>Tipo</dt><dd>${r.type}</dd><dt>Impacto</dt><dd>${r.impact}</dd><dt>Fecha objetivo</dt><dd>${fdate(r.due)}</dd></dl>
+  <div class="sec">Necesidad de negocio</div><p style="line-height:1.55;margin:0">${esc(r.need)}</p>
+  <div class="sec">Criterios de aceptación · ${pct(r)}%</div>${r.crit.map((c,i)=>`<label class="crit"><input type="checkbox" data-i="${i}" ${r.done[i]?"checked":""}>${esc(c)}</label>`).join("")||'<p class="hint">Sin criterios</p>'}
+  ${r.source?`<div class="sec">Origen · ${esc(r.source.kind)}</div><div class="origin"><b>${esc(r.source.name)}</b>${r.source.from?"\nDe: "+esc(r.source.from):""}${r.source.date?" · "+fdate(r.source.date):""}\n\n${esc(r.source.text.slice(0,900))}</div>`:""}
+  <div class="sec">Historial</div><div class="timeline">${r.history.slice().reverse().map(h=>`<div>${esc(h.t)}<small>${fdate(h.d)}</small></div>`).join("")}</div></div>`;
+  $("#drawer").classList.add("on");$("#ov").classList.add("on");
+  $("#closeD").onclick=closeAll;
+  $("#stSel").onchange=e=>{setState(r,e.target.value);openDetail(id)};
+  $("#drawer").querySelectorAll(".crit input").forEach(cb=>cb.onchange=()=>{r.done[+cb.dataset.i]=cb.checked;r.history.push({d:today(),t:(cb.checked?"Criterio validado: ":"Criterio reabierto: ")+r.crit[+cb.dataset.i]});save();render();openDetail(id)});
+}
+const sc=s=>s==="En análisis"?"Analisis":s;
+const today=()=>new Date().toISOString().slice(0,10);
+function setState(r,s){if(r.state===s)return;r.history.push({d:today(),t:`Estado: ${r.state} → ${s}`});r.state=s;save();render();toast(`${r.id} movido a «${s}»`)}
+function closeAll(){$("#drawer").classList.remove("on");$("#modal").classList.remove("on");$("#ov").classList.remove("on")}
+$("#ov").onclick=closeAll;document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
+// drag & drop
+document.addEventListener("dragstart",e=>{const c=e.target.closest(".kcard");if(c)e.dataTransfer.setData("text/plain",c.dataset.id)});
+document.addEventListener("dragover",e=>{const c=e.target.closest(".col");if(c){e.preventDefault();c.classList.add("drag")}});
+document.addEventListener("dragleave",e=>{const c=e.target.closest(".col");if(c)c.classList.remove("drag")});
+document.addEventListener("drop",e=>{const c=e.target.closest(".col");if(!c)return;e.preventDefault();c.classList.remove("drag");const r=db.reqs.find(x=>x.id===e.dataTransfer.getData("text/plain"));if(r)setState(r,c.dataset.s)});
+// new
+$("#newBtn").onclick=()=>{$("#form").reset();$("#modal").classList.add("on");$("#ov").classList.add("on")};
+$("#cancel").onclick=closeAll;
+$("#form").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const n=Math.max(...db.reqs.map(r=>+r.id.split("-")[1]))+1;const crit=f.get("crit").split("\n").map(s=>s.trim()).filter(Boolean);
+  db.reqs.unshift({id:"REQ-"+String(n).padStart(3,"0"),client:f.get("client"),title:f.get("title"),type:f.get("type"),prio:f.get("prio"),state:"Recibido",need:f.get("need"),crit,done:crit.map(()=>false),due:f.get("due"),contact:f.get("contact"),impact:f.get("impact"),created:today(),history:[{d:today(),t:"Requerimiento registrado"}]});
+  save();closeAll();go("reqs");toast("Requerimiento guardado en este equipo")};
+// export / import (todo en local: se genera el archivo en el propio navegador)
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function csv(){const h=["ID","Título","Cliente","Tipo","Prioridad","Estado","Criterios cumplidos","Fecha objetivo","Contacto"];const rows=db.reqs.map(r=>[r.id,r.title,cli(r.client).name,r.type,r.prio,r.state,pct(r)+"%",fdate(r.due),r.contact]);return "﻿"+[h,...rows].map(x=>x.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\r\n")}
+$("#csvBtn").onclick=$("#expCsv2").onclick=()=>{download("requerimientos.csv",csv(),"text/csv");toast("CSV generado en tu equipo")};
+$("#expJson").onclick=()=>{download("requiro_copia_"+today()+".json",JSON.stringify(db,null,2),"application/json");toast("Copia exportada")};
+$("#imp").onchange=e=>{const file=e.target.files[0];if(!file)return;file.text().then(t=>{try{const d=JSON.parse(t);if(!d.reqs||!d.clients)throw 0;db=d;save();fillCli();render();toast("Copia importada")}catch(_){toast("Archivo no válido")}})};
+$("#reset").onclick=()=>{if(confirm("¿Restablecer los datos de ejemplo? Se perderán los cambios.")){db=seed();save();fillCli();render();toast("Datos restablecidos")}};
+/* ================= IMPORTACIÓN AUTOMÁTICA (100% en el navegador) ================= */
+// ---------- utilidades de bytes ----------
+const u16 = (b) => { let s = ""; for (let i = 0; i + 1 < b.length; i += 2) s += String.fromCharCode(b[i] | (b[i + 1] << 8)); return s.replace(/\0+$/, ""); };
+const dec = (b, cs) => { try { return new TextDecoder(cs || "utf-8").decode(b); } catch (e) { return new TextDecoder("utf-8").decode(b); } };
+
+// ---------- Outlook .msg (Compound File Binary) ----------
+function parseCFB(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  if (dv.getUint32(0, true) !== 0xE011CFD0) throw new Error("No es un .msg válido");
+  const ss = 1 << dv.getUint16(30, true), mss = 1 << dv.getUint16(32, true);
+  const nFat = dv.getUint32(44, true), dirStart = dv.getUint32(48, true), cutoff = dv.getUint32(56, true);
+  const mfStart = dv.getUint32(60, true), nMf = dv.getUint32(64, true);
+  let dif = dv.getUint32(68, true); const nDif = dv.getUint32(72, true);
+  const off = (s) => (s + 1) * ss;
+  const fatSecs = [];
+  for (let i = 0; i < 109 && fatSecs.length < nFat; i++) fatSecs.push(dv.getUint32(76 + i * 4, true));
+  for (let k = 0; k < nDif && fatSecs.length < nFat; k++) {
+    for (let i = 0; i < ss / 4 - 1 && fatSecs.length < nFat; i++) fatSecs.push(dv.getUint32(off(dif) + i * 4, true));
+    dif = dv.getUint32(off(dif) + ss - 4, true);
+  }
+  const fat = []; for (const s of fatSecs) for (let i = 0; i < ss / 4; i++) fat.push(dv.getUint32(off(s) + i * 4, true));
+  const chain = (s, f) => { const r = []; let g = 0; while (s < 0xFFFFFFFA && g++ < 2e6) { r.push(s); s = f[s]; } return r; };
+  const readBig = (s, size) => { const c = chain(s, fat), out = new Uint8Array(c.length * ss); c.forEach((x, i) => out.set(u8.subarray(off(x), off(x) + ss), i * ss)); return size != null ? out.subarray(0, size) : out; };
+  const db_ = readBig(dirStart), dirs = [];
+  for (let i = 0; i + 128 <= db_.length; i += 128) {
+    const d = new DataView(db_.buffer, db_.byteOffset + i, 128), nl = d.getUint16(64, true);
+    dirs.push({ name: u16(db_.subarray(i, i + Math.max(0, nl - 2))), type: d.getUint8(66), left: d.getUint32(68, true), right: d.getUint32(72, true), child: d.getUint32(76, true), start: d.getUint32(116, true), size: d.getUint32(120, true) });
+  }
+  const root = dirs[0], mini = readBig(root.start, root.size), minifat = [];
+  if (nMf) { const m = readBig(mfStart), md = new DataView(m.buffer, m.byteOffset, m.byteLength); for (let i = 0; i < m.length / 4; i++) minifat.push(md.getUint32(i * 4, true)); }
+  const read = (e) => {
+    if (e.size < cutoff) { const out = new Uint8Array(e.size); let p = 0; for (const c of chain(e.start, minifat)) { const n = Math.min(mss, e.size - p); out.set(mini.subarray(c * mss, c * mss + n), p); p += n; if (p >= e.size) break; } return out; }
+    return readBig(e.start, e.size);
+  };
+  const top = []; const walk = (i) => { if (i === 0xFFFFFFFF || i >= dirs.length) return; walk(dirs[i].left); top.push(dirs[i]); walk(dirs[i].right); }; walk(root.child);
+  return { top, read };
+}
+function parseMSG(buf) {
+  const { top, read } = parseCFB(buf), get = (id) => {
+    for (const t of ["001F", "001E", "0102"]) { const e = top.find((x) => x.name === "__substg1.0_" + id + t); if (e) { const b = read(e); return t === "001F" ? u16(b) : dec(b, t === "001E" ? "windows-1252" : "utf-8"); } }
+    return "";
+  };
+  let date = "";
+  const pe = top.find((x) => x.name === "__properties_version1.0");
+  if (pe) { const b = read(pe), d = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    for (let i = 32; i + 16 <= b.length; i += 16) { const tag = d.getUint32(i, true); if (tag === 0x00390040 || tag === 0x0E060040) { const ms = (d.getUint32(i + 12, true) * 4294967296 + d.getUint32(i + 8, true)) / 1e4 - 11644473600000; date = new Date(ms).toISOString().slice(0, 10); if (tag === 0x00390040) break; } } }
+  let body = get("1000"); if (!body.trim()) body = htmlToText(get("1013"));
+  return { subject: get("0037"), fromName: get("0C1A") || get("0042"), from: get("5D01") || get("0C1F") || get("0065"), date, body };
+}
+
+// ---------- correo .eml ----------
+function fixUtf8(s) { try { return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(s, (c) => c.charCodeAt(0) & 255)); } catch (e) { return s; } }
+function decodeWords(s) {
+  s = fixUtf8(s);
+  return s.replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g, (_, cs, enc, txt) => {
+    let bytes; if (/b/i.test(enc)) bytes = Uint8Array.from(atob(txt), (c) => c.charCodeAt(0));
+    else bytes = Uint8Array.from(txt.replace(/_/g, " ").replace(/=([0-9A-F]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16))), (c) => c.charCodeAt(0));
+    return dec(bytes, cs);
+  }).replace(/\?=\s+=\?/g, "");
+}
+function splitPart(raw) {
+  const i = raw.search(/\r?\n\r?\n/), head = raw.slice(0, i < 0 ? raw.length : i).replace(/\r?\n[ \t]+/g, " "), body = i < 0 ? "" : raw.slice(i).replace(/^\r?\n\r?\n/, "");
+  const h = {}; head.split(/\r?\n/).forEach((l) => { const m = l.match(/^([\w-]+):\s*(.*)$/); if (m) h[m[1].toLowerCase()] = m[2]; });
+  return { h, body };
+}
+function partText(p) {
+  const ct = p.h["content-type"] || "text/plain", cs = (ct.match(/charset="?([^";]+)/i) || [])[1] || "utf-8", te = (p.h["content-transfer-encoding"] || "").toLowerCase();
+  if (/multipart/i.test(ct)) {
+    const bd = (ct.match(/boundary="?([^";]+)"?/i) || [])[1]; if (!bd) return "";
+    const parts = p.body.split("--" + bd).slice(1).filter((x) => !x.startsWith("--")).map((x) => splitPart(x.replace(/^\r?\n/, "")));
+    const plain = parts.find((x) => /text\/plain/i.test(x.h["content-type"] || "text/plain") && !/attachment/i.test(x.h["content-disposition"] || ""));
+    const pick = plain || parts.find((x) => /multipart|text\/html/i.test(x.h["content-type"] || ""));
+    return pick ? partText(pick) : "";
+  }
+  let bytes;
+  if (te === "base64") bytes = Uint8Array.from(atob(p.body.replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  else if (te === "quoted-printable") bytes = Uint8Array.from(p.body.replace(/=\r?\n/g, "").replace(/=([0-9A-F]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16))), (c) => c.charCodeAt(0) & 255);
+  else bytes = Uint8Array.from(p.body, (c) => c.charCodeAt(0) & 255);
+  const t = dec(bytes, cs); return /text\/html/i.test(ct) ? htmlToText(t) : t;
+}
+function parseEML(buf) {
+  const raw = dec(new Uint8Array(buf), "latin1"), p = splitPart(raw), from = decodeWords(p.h.from || "");
+  const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>/);
+  let date = ""; const d = new Date(p.h.date || ""); if (!isNaN(d)) date = d.toISOString().slice(0, 10);
+  return { subject: decodeWords(p.h.subject || ""), fromName: m ? m[1].trim() : "", from: m ? m[2] : from.trim(), date, body: partText(p) };
+}
+function htmlToText(h) { if (!h) return ""; const d = new DOMParser().parseFromString(h.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|tr|h\d)>/gi, "\n").replace(/<li[^>]*>/gi, "- "), "text/html"); return d.body ? d.body.textContent : ""; }
+
+// ---------- ZIP (xlsx / docx) con el descompresor nativo del navegador ----------
+async function unzip(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf); let e = buf.byteLength - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error("ZIP no válido");
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true), files = {};
+  for (let k = 0; k < n; k++) {
+    const meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = dec(u8.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    const start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = u8.subarray(start, start + csz);
+    files[name] = async () => meth === 0 ? dec(data) : dec(new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()));
+  }
+  return files;
+}
+const xml = (t) => new DOMParser().parseFromString(t, "application/xml");
+async function parseXLSX(buf) {
+  const z = await unzip(buf), ss = [];
+  if (z["xl/sharedStrings.xml"]) xml(await z["xl/sharedStrings.xml"]()).querySelectorAll("si").forEach((si) => ss.push([...si.getElementsByTagName("t")].map((t) => t.textContent).join("")));
+  const sheet = Object.keys(z).filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0];
+  const rows = [];
+  xml(await z[sheet]()).querySelectorAll("row").forEach((r) => {
+    const row = [];
+    r.querySelectorAll("c").forEach((c) => {
+      const col = c.getAttribute("r").replace(/\d+/g, "").split("").reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+      const t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
+      row[col] = t === "s" ? ss[+v.textContent] : t === "inlineStr" ? [...c.getElementsByTagName("t")].map((x) => x.textContent).join("") : v ? v.textContent : "";
+    });
+    rows.push([...row].map((x) => x ?? ""));
+  });
+  return rows;
+}
+async function parseDOCX(buf) { const z = await unzip(buf); return [...xml(await z["word/document.xml"]()).getElementsByTagName("w:p")].map((p) => [...p.getElementsByTagName("w:t")].map((t) => t.textContent).join("")).join("\n"); }
+function parseCSV(t) {
+  const first = t.split(/\r?\n/)[0], d = (first.match(/;/g) || []).length >= (first.match(/,/g) || []).length ? ";" : ",";
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"' && t[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+    else if (c === '"') q = true; else if (c === d) { row.push(f); f = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; } else f += c; }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter((r) => r.some((x) => String(x).trim()));
+}
+
+// ---------- reglas de extracción ----------
+const MESES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+const iso = (d) => d.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+function cleanBody(t) {
+  t = (t || "").replace(/\r/g, "");
+  const cut = t.search(/\n\s*(-{3,}\s*(Original|Mensaje original)|De:\s.*\n\s*(Enviado|Fecha):|From:\s.*\n\s*Sent:|El .{5,80} escribió:|On .{5,80} wrote:)/i);
+  if (cut > 0) t = t.slice(0, cut);
+  return t.split("\n").filter((l) => !/^\s*>/.test(l)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function stripSignature(t) {
+  const m = t.search(/\n\s*(un saludo|saludos|gracias de antemano|muchas gracias|gracias|atentamente|cordialmente|best regards|regards|--\s*$)[\s,.!]*\n/im);
+  return m > 0 ? t.slice(0, m).trim() : t;
+}
+function findDate(text, base) {
+  const b = new Date((base || iso(new Date())) + "T12:00:00"), Y = b.getFullYear(), cands = [];
+  const roll = (d, hasY) => { if (!hasY && d < b) d.setFullYear(d.getFullYear() + 1); return d; };
+  for (const m of text.matchAll(/\b(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?\b/g)) { if (+m[2] < 1 || +m[2] > 12 || +m[1] > 31 || +m[1] < 1) continue; let y = m[3] ? +m[3] : Y; if (y < 100) y += 2000; cands.push({ d: roll(new Date(y, m[2] - 1, m[1], 12), !!m[3]), why: m[0], i: m.index }); }
+  for (const m of text.matchAll(/\b(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)\s+(\d{4}))?/gi)) cands.push({ d: roll(new Date(m[3] ? +m[3] : Y, MESES[m[2].toLowerCase()] - 1, +m[1], 12), !!m[3]), why: m[0], i: m.index });
+  for (const [re, f] of [[/\b(fin(?:al)? de mes|final del mes)\b/gi, () => new Date(b.getFullYear(), b.getMonth() + 1, 0, 12)], [/\b(la (?:semana que viene|pr[oó]xima semana))\b/gi, () => new Date(b.getTime() + 7 * 864e5)], [/\b(fin(?:al)? de a[ñn]o)\b/gi, () => new Date(Y, 11, 31, 12)]])
+    for (const m of text.matchAll(re)) cands.push({ d: f(), why: m[0], i: m.index });
+  for (const m of text.matchAll(/\b(este|el) (lunes|martes|mi[eé]rcoles|jueves|viernes)\b/gi)) { const dn = { lunes: 1, martes: 2, "miércoles": 3, miercoles: 3, jueves: 4, viernes: 5 }[m[2].toLowerCase()]; cands.push({ d: new Date(b.getTime() + ((dn - b.getDay() + 7) % 7 || 7) * 864e5), why: m[0], i: m.index }); }
+  const ok = cands.filter((c) => c.d >= new Date(b.getTime() - 864e5));
+  if (!ok.length) return null;
+  const KW = /(plazo|antes del?|para el|para (?:el )?final|fecha (?:objetivo|l[ií]mite|de entrega|deseada)|entrega|deadline|estar (?:listo )?para|no m[aá]s tarde)[^.\n]{0,25}$/i;
+  ok.forEach((c) => (c.kw = KW.test(text.slice(Math.max(0, c.i - 45), c.i)) || /final|fin/.test(c.why)));
+  const best = ok.find((c) => c.kw) || ok[0];
+  return { v: iso(best.d), why: best.why };
+}
+const PRIO_ALTA = /\b(prioridad alta|alta prioridad|urgente|urgencia|lo antes posible|cuanto antes|asap|cr[ií]tico|bloquea(?:nte|do)?|prioritari[oa]|imprescindible|sin falta)\b/i;
+const PRIO_BAJA = /\b(prioridad baja|sin prisa|no (?:es|corre) urgente|no es prioritario|cuando pod[aá]is|cuando teng[aá]is (?:un )?hueco|baja prioridad|a futuro)\b/i;
+const TYPES = [["Incidencia", /\b(error|falla|fallo|no funciona|incidencia|bug|se cae|caído)\b/i], ["Informe / dashboard", /\b(informe|dashboard|reporte|reporting|kpi|indicadores|cuadro de mando)\b/i], ["Integración", /\b(integra\w*|sincroniz\w*|api|conectar con|volcado)\b/i], ["Mejora", /\b(mejora\w*|optimiz\w*|modificar|cambiar|ampliar|añadir)\b/i]];
+function matchClient(from, text) {
+  const dom = (from.split("@")[1] || "").toLowerCase().trim();
+  if (dom) { const c = db.clients.find((c) => (c.domains || []).some((d) => dom === d || dom.endsWith("." + d))); if (c) return { v: c.id, why: "dominio " + dom }; }
+  const low = text.toLowerCase();
+  for (const c of db.clients) { const key = c.name.toLowerCase().replace(/\b(s\.?l\.?|s\.?a\.?|grupo|clínica|área interna ·)\b/g, "").replace(/[·.]/g, " ").trim().split(/\s+/).filter((w) => w.length > 3).slice(0, 2).join(" "); if (key && low.includes(key)) return { v: c.id, why: "menciona «" + key + "»" }; }
+  if (dom) return { v: "new:" + dom, why: "cliente nuevo (" + dom + ")" };
+  return { v: "", why: "" };
+}
+function extract(doc) {
+  // doc: {kind,name,subject,from,fromName,date,body}
+  const body = cleanBody(doc.body), main = stripSignature(body), all = (doc.subject || "") + "\n" + main;
+  const lines = main.split("\n"), det = {};
+  // criterios: viñetas o listas numeradas; si no hay, frases con "debe / tiene que / que permita"
+  let crit = lines.filter((l) => /^\s*([-•*·▪–]|\d+[.)])\s+\S/.test(l)).map((l) => l.replace(/^\s*([-•*·▪–]|\d+[.)])\s+/, "").trim());
+  if (!crit.length) crit = (main.match(/[^.\n]*\b(debe(?:r[ií]a)?|tiene que|tendr[ií]a que|que permita|que se pueda|necesitamos que)\b[^.\n]*/gi) || []).map((s) => s.trim());
+  crit = crit.map((c) => c.replace(/[.;]+$/, "").replace(/^(y|e|tambi[eé]n|adem[aá]s|por otro lado)\s+/i, "").replace(/^./, (x) => x.toUpperCase())).filter((c) => c.length > 6).slice(0, 6); det.crit = crit.length > 0;
+  // necesidad: párrafos sin saludo ni viñetas
+  const need = main.split(/\n\s*\n/).map((p) => p.trim()).map((p) => p.split("\n").filter((l) => !/^\s*([-•*·▪–]|\d+[.)])\s+/.test(l) && !/:\s*$/.test(l)).filter((l) => !/^\s*(acta|asistentes|convocados|fecha|lugar|hora|prioridad|plazo)\b/i.test(l)).join("\n").trim()).filter((p) => p && !/^(hola|buenos d[ií]as|buenas tardes|buenas|estimad[oa]s?|hi|hello)\b[^\n]{0,60}$/i.test(p) && !/^\s*([-•*·▪–]|\d+[.)])\s+/.test(p)).map((p) => p.replace(/^(hola|buenos d[ií]as|buenas tardes|buenas|estimad[oa]s?)[^\n,]*,?\s*/i, "")).join(" ").replace(/\s+/g, " ").trim();
+  const prio = PRIO_BAJA.test(all) ? "Baja" : PRIO_ALTA.test(all) ? "Alta" : "Media"; det.prio = prio !== "Media" || /\bprioridad media\b/i.test(all);
+  const prioWhy = (all.match(PRIO_BAJA) || all.match(PRIO_ALTA) || [])[0];
+  const tp = TYPES.find(([, re]) => re.test(all)); const type = tp ? tp[0] : "Nueva funcionalidad"; det.type = !!tp;
+  const fd = findDate(all, doc.date); det.due = !!fd;
+  const cl = matchClient(doc.from || "", all + " " + (doc.fromName || "")); det.client = !!cl.v;
+  let newClient = null;
+  if (cl.v.startsWith("new:")) {
+    const sig = body.slice(main.length).split("\n").map((l) => l.trim()).filter(Boolean).slice(1, 5);
+    const comp = sig.map((l) => (l.includes("·") ? l.split("·").pop().trim() : l)).find((l) => l.length > 3 && l.length < 50 && !/[@\d]|^tel/i.test(l) && l !== doc.fromName);
+    const dom = cl.v.slice(4); newClient = { name: comp || dom, domain: dom.includes(".") ? dom : "" };
+    cl.v = "new:" + newClient.name; cl.why = "cliente nuevo" + (comp ? " (firma)" : "");
+  }
+  let title = (doc.subject || "").replace(/^\s*((re|rv|fw|fwd|tr|res)\s*:\s*)+/i, "").replace(/^\s*\[[^\]]*\]\s*/, "").replace(/^\s*(urgente|importante|prioritario|propuesta|petici[oó]n|solicitud)\s*[:\-–]\s*/i, "").trim();
+  if (!title) {
+    const first = (main.split("\n").find((l) => l.trim().length > 8) || doc.name).trim();
+    const agr = main.match(/\b(?:se acuerda|acordamos|necesitamos|queremos|se solicita|se pide|nos piden)\s+([^.\n]{12,140})/i);
+    title = /^(acta|reuni[oó]n|notas|minuta)\b/i.test(first) && agr ? agr[1] : first;
+  }
+  title = title.replace(/[.:]+$/, "").slice(0, 95); title = title.charAt(0).toUpperCase() + title.slice(1);
+  det.title = !!doc.subject;
+  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, "").trim();
+  const dup = db.reqs.find((r) => norm(r.title) === norm(title)) || db.drafts.find((r) => norm(r.title) === norm(title));
+  const marks = [prioWhy, fd && fd.why].filter(Boolean);
+  return {
+    did: "D" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    title, client: cl.v, clientWhy: cl.why, contact: doc.fromName || (doc.from || "").split("@")[0] || (cl.v && !cl.v.startsWith("new:") ? cli(cl.v).contact.split(" · ")[0] : ""), prio, prioWhy: prioWhy || "", type, due: fd ? fd.v : addDays(doc.date || iso(new Date()), 30),
+    dueWhy: fd ? fd.why : "", need: need.slice(0, 700) || title, crit, impact: prio === "Alta" ? "Alto" : "Medio", det,
+    dupOf: dup ? (dup.id || "otra propuesta") : "", marks, newClient,
+    source: { kind: doc.kind, name: doc.name, from: doc.fromName && doc.from ? `${doc.fromName} <${doc.from}>` : doc.fromName || doc.from || "", date: doc.date || "", text: body.slice(0, 2000) }
+  };
+}
+// filas de Excel/CSV → propuestas (mapeo de columnas por sinónimos)
+const COLS = { title: /^(t[ií]tulo|asunto|requerimiento|petici[oó]n|resumen|nombre)$/i, client: /^(cliente|empresa|[aá]rea|solicitante|departamento)$/i, contact: /^(contacto|persona|responsable|solicitado por)$/i, prio: /^(prioridad|urgencia)$/i, due: /^(fecha( objetivo| l[ií]mite| deseada| entrega)?|plazo|deadline)$/i, need: /^(descripci[oó]n|detalle|necesidad|comentarios?|observaciones)$/i, crit: /^(criterios?( de aceptaci[oó]n)?|requisitos)$/i, type: /^(tipo|categor[ií]a)$/i };
+function rowsToDocs(rows, name, kind) {
+  const hi = rows.findIndex((r) => r.filter((c) => Object.values(COLS).some((re) => re.test(String(c).trim()))).length >= 2);
+  if (hi < 0) return { docs: [], err: "No encuentro cabeceras reconocibles (Título/Asunto, Cliente, Prioridad, Fecha, Descripción…)" };
+  const H = rows[hi].map((c) => String(c).trim()), idx = {};
+  for (const [k, re] of Object.entries(COLS)) idx[k] = H.findIndex((h) => re.test(h));
+  const val = (r, k) => (idx[k] >= 0 ? String(r[idx[k]] ?? "").trim() : "");
+  const docs = rows.slice(hi + 1).filter((r) => val(r, "title") || val(r, "need")).map((r, i) => {
+    let due = val(r, "due"); if (/^\d{5}(\.\d+)?$/.test(due)) due = iso(new Date(Math.round((+due - 25569) * 864e5) + 432e5)); else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(due)) { const [d, m, y] = due.split("/"); due = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`; }
+    const crit = val(r, "crit").split(/\r?\n|;|\s\|\s/).map((s) => s.trim()).filter(Boolean);
+    const body = [val(r, "need"), val(r, "prio") && "Prioridad: " + val(r, "prio"), due && "Fecha objetivo: " + due.split("-").reverse().join("/"), crit.length ? crit.map((c) => "- " + c).join("\n") : ""].filter(Boolean).join("\n\n");
+    const cname = val(r, "client"), c = db.clients.find((x) => cname && x.name.toLowerCase().includes(cname.toLowerCase().split(/\s+/)[0]));
+    const d = extract({ kind, name: `${name} · fila ${hi + 2 + i}`, subject: val(r, "title"), from: "", fromName: val(r, "contact"), date: iso(new Date()), body });
+    if (c) { d.client = c.id; d.clientWhy = "columna Cliente"; d.det.client = true; } else if (cname) { d.client = "new:" + cname; d.clientWhy = "cliente nuevo"; d.det.client = true; }
+    const p = val(r, "prio"); if (/alta|urgente|cr[ií]tica/i.test(p)) d.prio = "Alta"; else if (/baja/i.test(p)) d.prio = "Baja"; else if (/media|normal/i.test(p)) d.prio = "Media"; if (p) d.det.prio = true;
+    const t = val(r, "type"); if (t) { const m = ["Nueva funcionalidad", "Mejora", "Informe / dashboard", "Integración", "Incidencia"].find((x) => x.toLowerCase().startsWith(t.toLowerCase().slice(0, 5))); if (m) { d.type = m; d.det.type = true; } }
+    d.need = val(r, "need") || d.title;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(due)) { d.due = due; d.det.due = true; d.dueWhy = "columna Fecha"; }
+    return d;
+  });
+  return { docs };
+}
+// ---------- entrada de ficheros ----------
+function logMsg(t) { $("#log").innerHTML = t; }
+async function importFiles(files) {
+  const out = [], errs = []; let n = 0;
+  for (const f of files) {
+    const ext = f.name.split(".").pop().toLowerCase();
+    try {
+      const buf = await f.arrayBuffer();
+      if (ext === "msg") out.push(extract({ kind: "Correo Outlook", name: f.name, ...parseMSG(buf) }));
+      else if (ext === "eml") out.push(extract({ kind: "Correo", name: f.name, ...parseEML(buf) }));
+      else if (ext === "xlsx" || ext === "csv") { const rows = ext === "csv" ? parseCSV(dec(new Uint8Array(buf))) : await parseXLSX(buf); const r = rowsToDocs(rows, f.name, ext === "csv" ? "CSV" : "Excel"); if (r.err) errs.push(f.name + ": " + r.err); out.push(...r.docs); }
+      else if (ext === "docx" || ext === "txt") { const t = ext === "docx" ? await parseDOCX(buf) : dec(new Uint8Array(buf)); out.push(extract({ kind: ext === "docx" ? "Documento Word" : "Texto", name: f.name, ...textToDoc(t) })); }
+      else errs.push(f.name + ": formato no soportado");
+      n++;
+    } catch (e) { errs.push(f.name + ": " + (e.message || e)); }
+  }
+  addDrafts(out, `${n} archivo${n === 1 ? "" : "s"} leído${n === 1 ? "" : "s"} en tu equipo`, errs);
+}
+function textToDoc(t) {
+  // admite texto copiado de un correo con cabeceras "De:", "Asunto:", "Fecha:"
+  const g = (re) => (t.match(re) || [])[1] || "";
+  const from = g(/^\s*(?:De|From):\s*(.+)$/im), subject = g(/^\s*(?:Asunto|Subject):\s*(.+)$/im);
+  const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>/);
+  const body = t.replace(/^\s*(De|From|Para|To|CC|Asunto|Subject|Fecha|Enviado|Sent|Date):.*$/gim, "").trim();
+  return { subject: subject || "", from: m ? m[2] : from, fromName: m ? m[1] : "", date: "", body };
+}
+function addDrafts(list, msg, errs) {
+  db.drafts.unshift(...list); save(); go("inbox");
+  logMsg(`✓ ${msg}: <b>${list.length} propuesta${list.length === 1 ? "" : "s"}</b> de requerimiento.` + (errs && errs.length ? `<br><span style="color:var(--bad)">${errs.map(esc).join("<br>")}</span>` : ""));
+}
+function clientName(id) { return id.startsWith("new:") ? "➕ Nuevo cliente: " + id.slice(4) : cli(id).name; }
+function tagFor(ok, why) { return ok ? `<span class="tag ok" title="${esc(why || "")}">detectado${why ? " · " + esc(why) : ""}</span>` : `<span class="tag rev">revisar</span>`; }
+function hl(text, marks) { let t = esc(text.slice(0, 700)); for (const m of marks) if (m) t = t.replace(new RegExp(esc(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), (x) => `<mark>${x}</mark>`); return t; }
+const FT = { "Correo Outlook": ["MSG", "#2563eb"], Correo: ["EML", "#0284c7"], Excel: ["XLSX", "#0f9d6b"], CSV: ["CSV", "#0f9d6b"], "Documento Word": ["DOCX", "#4f46e5"], Texto: ["TXT", "#64748b"] };
+function renderInbox() {
+  const opts = (sel) => [...new Set([...(sel.startsWith("new:") ? [sel] : []), ...db.clients.map((c) => c.id)])].map((id) => `<option value="${id}" ${id === sel ? "selected" : ""}>${esc(clientName(id))}</option>`).join("") + (sel ? "" : `<option value="" selected>— Elegir cliente —</option>`);
+  $("#inboxTitle").textContent = db.drafts.length ? `Propuestas pendientes de revisar (${db.drafts.length})` : "Propuestas pendientes de revisar";
+  $("#acceptAll").style.display = $("#discardAll").style.display = db.drafts.length ? "" : "none";
+  $("#drafts").innerHTML = db.drafts.map((d) => { const ft = FT[d.source.kind] || ["DOC", "#64748b"]; return `<div class="draft${d.dupOf ? " dup" : ""}" data-did="${d.did}">
+    <div class="src"><div class="fic"><div class="ftype" style="background:${ft[1]}">${ft[0]}</div><div style="min-width:0"><b>${esc(d.source.name)}</b><span style="color:var(--muted)">${esc(d.source.from || d.source.kind)}${d.source.date ? " · " + fdate(d.source.date) : ""}</span></div></div><pre>${hl(d.source.text, d.marks)}</pre></div>
+    <div class="ext">
+      <label>Título ${tagFor(d.det.title, "asunto")}</label><input class="ttl" data-f="title" value="${esc(d.title)}">
+      <div class="row">
+        <div><label>Cliente ${tagFor(d.det.client, d.clientWhy)}</label><select data-f="client">${opts(d.client)}</select></div>
+        <div><label>Prioridad ${tagFor(d.det.prio, d.prioWhy && "«" + d.prioWhy + "»")}</label><select data-f="prio">${["Alta", "Media", "Baja"].map((p) => `<option ${p === d.prio ? "selected" : ""}>${p}</option>`).join("")}</select></div>
+        <div><label>Tipo ${tagFor(d.det.type)}</label><select data-f="type">${["Nueva funcionalidad", "Mejora", "Informe / dashboard", "Integración", "Incidencia"].map((p) => `<option ${p === d.type ? "selected" : ""}>${p}</option>`).join("")}</select></div>
+        <div><label>Fecha objetivo ${tagFor(d.det.due, d.dueWhy && "«" + d.dueWhy + "»")}</label><input type="date" data-f="due" value="${d.due}"></div>
+      </div>
+      <div class="row" style="grid-template-columns:1fr 1fr">
+        <div><label>Necesidad de negocio</label><textarea data-f="need">${esc(d.need)}</textarea></div>
+        <div><label>Criterios de aceptación ${tagFor(d.det.crit, d.crit.length + " encontrados")}</label><textarea data-f="crit">${esc(d.crit.join("\n"))}</textarea></div>
+      </div>
+      ${d.dupOf ? `<div class="note">⚠ Parece el mismo asunto que <b>${esc(d.dupOf)}</b>. Revisa si es una actualización antes de aceptarlo.</div>` : ""}
+      <div class="acts"><span class="hint">Contacto: ${esc(d.contact || "—")}</span><span class="sp"></span><button class="btn sm" data-act="drop">Descartar</button><button class="btn pri sm" data-act="ok">✓ Aceptar al pipeline</button></div>
+    </div></div>`; }).join("") || '<div class="empty">No hay propuestas pendientes. Arrastra correos o ficheros arriba.</div>';
+}
+function acceptDraft(d) {
+  let cid = d.client;
+  if (!cid) cid = db.clients[db.clients.length - 1].id;
+  if (cid.startsWith("new:")) { const nm = cid.slice(4), dom = d.newClient && d.newClient.domain, ex = db.clients.find((c) => c.name === nm || (dom && (c.domains || []).includes(dom))); if (ex) cid = ex.id; else { const id = "C" + (db.clients.length + 1) + Date.now().toString(36).slice(-3); db.clients.push({ id, name: nm, sector: "Pendiente de clasificar", contact: d.contact, domains: dom ? [dom] : [] }); cid = id; } }
+  const n = Math.max(...db.reqs.map((r) => +r.id.split("-")[1])) + 1, id = "REQ-" + String(n).padStart(3, "0");
+  db.reqs.unshift({ id, client: cid, title: d.title, type: d.type, prio: d.prio, state: "Recibido", need: d.need, crit: d.crit, done: d.crit.map(() => false), due: d.due, contact: d.contact, impact: d.impact, created: today(), source: d.source, history: [{ d: today(), t: `Importado desde ${d.source.kind.toLowerCase()} «${d.source.name}»` }] });
+  return id;
+}
+$("#drafts").addEventListener("input", (e) => { const el = e.target.closest("[data-f]"), card = e.target.closest(".draft"); if (!el || !card) return; const d = db.drafts.find((x) => x.did === card.dataset.did); const f = el.dataset.f; d[f] = f === "crit" ? el.value.split("\n").map((s) => s.trim()).filter(Boolean) : el.value; save(); });
+$("#drafts").addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (!b) return; e.stopPropagation(); const card = b.closest(".draft"), i = db.drafts.findIndex((x) => x.did === card.dataset.did); const d = db.drafts[i];
+  if (b.dataset.act === "ok") { const id = acceptDraft(d); db.drafts.splice(i, 1); save(); fillCli(); render(); toast(`${id} creado en «Recibido»`); } else { db.drafts.splice(i, 1); save(); render(); } });
+$("#acceptAll").onclick = () => { const k = db.drafts.length; db.drafts.forEach(acceptDraft); db.drafts = []; save(); fillCli(); render(); toast(`${k} requerimientos añadidos al pipeline`); };
+$("#discardAll").onclick = () => { db.drafts = []; save(); render(); };
+const drop = $("#drop");
+drop.onclick = () => $("#files").click();
+$("#files").onchange = (e) => { importFiles([...e.target.files]); e.target.value = ""; };
+["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); if (view !== "inbox") go("inbox"); drop.classList.add("over"); } }));
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) drop.classList.remove("over"); });
+document.addEventListener("drop", (e) => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); drop.classList.remove("over"); importFiles([...e.dataTransfer.files]); } });
+$("#pasteBtn").onclick = () => { const t = $("#pasteTxt").value.trim(); if (!t) return; addDrafts([extract({ kind: "Texto", name: "Texto pegado", ...textToDoc(t) })], "Texto analizado"); $("#pasteTxt").value = ""; };
+$("#impBtn").onclick = () => go("inbox");
+
+load();fillCli();render();
+</script>
+</body>
+</html>
